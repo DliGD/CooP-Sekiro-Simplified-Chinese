@@ -16,15 +16,17 @@ Launching Sekiro through Steam starts vanilla unmodded Sekiro; launching through
 
 **The mod is still a beta.** Back up your saves before playing.
 
-**Only play with people you trust.** Sekiro never got the netcode security patches the other FromSoftware titles got, and this mod runs the game's own online code between players. Co-op stays off until you set a password, and only people with the same password can join you.
+**Only play with people you trust.** Sekiro never got the netcode security patches the other FromSoftware titles got, and this mod runs the game's own online code between players.
 
 This repository is a fork of **Tihvert**'s open-source *Sekiro Together*, with CooP Sekiro being maintained by **xCløuD**, cleanly structured without an external `me3` dependency.
 
 ## What works
 
 - Simple drag-and-drop install (`coop_sekiro_launcher.exe` + `CoopSekiro\` folder) with separate vanilla and co-op launches.
-- Ultrawide support
+- Ultrawide support.
 - 120FPS support, toggleable within the CooP Sekiro settings in game. (Turn off Vsync if you're stuck at 60fps)
+- Steam invites, use the Kindred Bell once to host a world, use it again to bring up the Steam overlay to invite others through Steam.
+- Item dropping and picking up. Drop items to your coop partners by pressing Y/Triangle to bring up the drop menu, items show up on the ground for everyone in the lobby to pick up.
 - 2-6 players, one host and everyone else joins the host (2 players extensively tested; 3+ only in unit tests so far).
 - Other players show up as real player characters with name, ping and their gear.
 - Enemies and bosses synced (carries the game's own online netcode over CooP Sekiro's connection).
@@ -38,16 +40,12 @@ This repository is a fork of **Tihvert**'s open-source *Sekiro Together*, with C
 - CooP Sekiro Settings page inside the game's own Options menu.
 - Co-op uses its own save file (`S0000.co2`), without touching `S0000.sl2`. Auto backups every 10 min.
 
-## What's broken / not done (inherited from upstream, have attempted to get these fixed but needs further testing before I can cross these off)
+## What's coming
 
-- Enemies or bosses can desync now and then.
-- Levers, lifts and breakables are not synced; doors only partially.
-- Resurrect / spectate camera edge cases are still being hardened.
-- Story phases, Dragonrot, Bell Demon and cutscenes aren't handled specially yet.
-- Host stutter spikes can occur during area transitions / heavy combat; 3-6 players not tested live yet.
+- PvP update, use the Crimson Thread to enable PvP, your katana will show one of several random VFX upon each activation. You can run through through the whole game with PvP enabled for more of a challenge, or just keep it on because it looks cool as hell.
+- Bug fixes and stability updates. (These are my priority, but I can't reasonably test everything and every scenario, please tell me what you find so I can fix it)
 
 ## How to install
-
 You need:
 
 - Sekiro on **Steam, version 1.06** (normal unmodded game). Only the Steam version is supported.
@@ -58,8 +56,9 @@ Steps:
 
 1. If you have Sekiro Online or other online mods, remove them first. Delete `dinput8.dll`, `steam_api64.org`, `cream_api.ini` and `SekiroOnlineFont.ttf` from the game folder, then in Steam do Properties > Installed Files > Verify integrity.
 2. Extract/drag `coop_sekiro_launcher.exe` and the `CoopSekiro` folder directly into your Sekiro game directory (next to `sekiro.exe`).
-3. Open `CoopSekiro\sekiro_coop_settings.ini` and set the **same password** for everyone (`password = ...`). Co-op stays off while it's empty.
-4. Everyone needs the exact same mod version.
+3. If using Steam, run through the tutorial until you get to the Dilapidated Temple, resting at the Idol will give you the CooP Sekiro items. Use the Kindred bell once to host, use it again to invite through Steam.
+4. if not using Steam, open `CoopSekiro\sekiro_coop_settings.ini` and set the **same password** for everyone (`password = ...`). Co-op stays off while it's empty. Follow the UDP_GUIDE (For cases such as when sharing a single copy through family sharing)
+5. Everyone needs the exact same mod version.
 
 Your Sekiro directory should look something like this;
 <img width="780" height="837" alt="image" src="https://github.com/user-attachments/assets/6cfd3420-e4ae-4396-90a3-3cef26008883" />
