@@ -69,7 +69,7 @@ fn page_slots() -> Vec<(u64, &'static str, &'static str)> {
         return model::page_rows().iter().enumerate().map(|(i, r)| (i as u64, r.label, r.help)).collect();
     }
     let page = (PAGE.load(Ordering::Relaxed) as usize).min(page_count() - 1);
-    let mut v = vec![(SELECTOR_ID, "Page", "Left and right switch the page of settings.")];
+    let mut v = vec![(SELECTOR_ID, "设置页", "向左或向右切换设置页面。")];
     let rows = model::rows();
     for i in page * PER_PAGE..((page + 1) * PER_PAGE).min(rows.len()) {
         v.push((i as u64, rows[i].label, rows[i].help));
@@ -377,9 +377,9 @@ extern "C" fn builder_detour(a1: usize, a2: usize) -> usize {
 
 pub fn role_name(r: Role) -> &'static str {
     match r {
-        Role::Solo => "Solo",
-        Role::Host => "Host",
-        Role::Client => "Client",
+        Role::Solo => "单人",
+        Role::Host => "房主",
+        Role::Client => "加入者",
     }
 }
 
@@ -1037,7 +1037,7 @@ mod tests {
     #[test]
     fn set_log_line() {
         assert_eq!(format_set("vsync", 1, Role::Host), "optmenu: set vsync = 1 (role Host)");
-        assert_eq!(role_name(Role::Client), "Client");
+        assert_eq!(role_name(Role::Client), "加入者");
     }
 
     // ----- struct layouts -----

@@ -14,8 +14,8 @@ use std::sync::atomic::Ordering;
 pub const OUR_ID_BASE: u32 = 0x3B9A_0000;
 pub const OUR_ID_COUNT: u32 = 0x1_0000;
 
-const RELABEL_LABEL: &str = "CooP Sekiro Settings";
-const RELABEL_HELP: &str = "CooP Sekiro mod settings. The host sets the gameplay rules.";
+const RELABEL_LABEL: &str = "CooP Sekiro 设置";
+const RELABEL_HELP: &str = "CooP Sekiro 模组设置。游戏规则由房主设定。";
 
 const ID_NET_LABEL: u32 = 110700;
 const ID_NET_HELP: u32 = 110605;
@@ -181,9 +181,9 @@ mod tests {
 
     #[test]
     fn relabel_selection() {
-        assert_eq!(relabel_text(200, 110700), Some("CooP Sekiro Settings"));
-        assert_eq!(relabel_text(232, 110700), Some("CooP Sekiro Settings"));
-        assert_eq!(relabel_text(272, 110700), Some("CooP Sekiro Settings"));
+        assert_eq!(relabel_text(200, 110700), Some("CooP Sekiro 设置"));
+        assert_eq!(relabel_text(232, 110700), Some("CooP Sekiro 设置"));
+        assert_eq!(relabel_text(272, 110700), Some("CooP Sekiro 设置"));
         assert_eq!(relabel_text(201, 110700), None);
         assert!(relabel_text(201, 110605).unwrap().starts_with("CooP Sekiro mod settings."));
         assert!(relabel_text(233, 110605).is_some());
@@ -199,7 +199,7 @@ mod tests {
         assert_eq!(lookup(200, 110700, 123), None);
         tuning::NATIVE_MOD_MENU.store(true, Ordering::Relaxed);
         let p = lookup(200, 110700, 123).unwrap();
-        assert_eq!(unsafe { read(p) }, "CooP Sekiro Settings");
+        assert_eq!(unsafe { read(p) }, "CooP Sekiro 设置");
         assert_eq!(lookup(200, 5, 123), None);
         tuning::NATIVE_MOD_MENU.store(false, Ordering::Relaxed);
     }
