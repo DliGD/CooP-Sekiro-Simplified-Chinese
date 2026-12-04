@@ -234,7 +234,7 @@ pub fn my_key() -> Option<i32> {
 }
 
 fn name_of(names: &[(PeerId, String)], p: PeerId) -> String {
-    names.iter().find(|(id, _)| *id == p).map_or_else(|| "Someone".to_owned(), |(_, n)| n.clone())
+    names.iter().find(|(id, _)| *id == p).map_or_else(|| "某位玩家".to_owned(), |(_, n)| n.clone())
 }
 
 // --- Game reads --------------------------------------------------------------------
@@ -317,8 +317,8 @@ fn after_press() {
         }
         s.vetoes += 1;
         let text = match v {
-            Verdict::LockedBy(p) => format!("{} is talking to this NPC", name_of(&s.names, p)),
-            _ => "Only the host can talk to quest NPCs.".to_owned(),
+            Verdict::LockedBy(p) => format!("{} 正在与这名 NPC 对话", name_of(&s.names, p)),
+            _ => "只有房主可以与支线 NPC 对话。".to_owned(),
         };
         let say = s.last_notice.is_none_or(|t| now.saturating_duration_since(t) >= NOTICE_EVERY);
         if say {

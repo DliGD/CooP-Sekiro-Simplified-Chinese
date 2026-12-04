@@ -331,6 +331,44 @@ pub enum CallState {
     Failed(String),
 }
 
+/// Translate Steam API errors before they are shown to the player.
+fn call_error_zh(error: &str) -> String {
+    if error == "Steam returned no call handle" {
+        return "Steam 未返回有效的异步调用句柄".into();
+    }
+    if let Some(code) = error
+        .strip_prefix("call failed (ESteamAPICallFailure ")
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        return format!("Steam 异步调用失败（错误码 {code}）");
+    }
+    if let Some(details) = error.strip_prefix("could not read the call result (")
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        return format!("无法读取 Steam 调用结果（{details}）");
+    }
+    if let Some(code) = error
+        .strip_prefix("lobby refused us (response ")
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        return format!("Steam 拒绝加入房间（响应码 {code}）");
+    }
+    error.to_owned()
+}
+
+/// Translate lobby-creation errors for the connection status overlay.
+fn create_error_zh(error: &str) -> String {
+    if let Some(rest) = error.strip_prefix("LobbyCreated EResult ") {
+        let code = rest.split_whitespace().next().unwrap_or(rest);
+        if rest.contains("Steam lobby unavailable") {
+            return format!("Steam 房间创建失败（错误码 {code}）：当前 Steam 房间功能不可用，请将连接方式切换为“直连 UDP”，或在配置中将 transport 设为 udp。");
+        }
+        // Preserve unrecognized EResult details so the player can report the original error.
+        return error.to_owned();
+    }
+    call_error_zh(error)
+}
+
 impl Api {
     /// Looks up every interface, logging each step. `Err` says what was missing.
     pub fn load() -> Result<Arc<Api>, String> {
@@ -873,26 +911,26 @@ impl Lobby {
         match self.phase {
             Phase::Idle { .. } | Phase::Searching { .. } => {
                 if self.other_version {
-                    "found a lobby with another co-op version (update the mod)".into()
+                    "找到使用其他联机模组版本的房间（请更新模组）".into()
                 } else if self.full {
-                    "the host's world is full (Steam), trying again".into()
+                    "房主的世界已满（Steam），正在重新搜索".into()
                 } else if let Some(e) = &self.last_error {
-                    format!("Steam lobby problem: {e}")
+                    format!("Steam 房间连接问题：{}", call_error_zh(e))
                 } else if matches!(self.mode, LobbyMode::InviteOnly { target: None }) {
-                    "waiting for a Steam invite".into()
+                    "正在等待 Steam 邀请".into()
                 } else if self.want == Want::Join {
-                    "searching for the friend's lobby (Steam)".into()
+                    "正在通过 Steam 搜索好友的房间".into()
                 } else {
-                    "searching for a lobby (Steam)".into()
+                    "正在通过 Steam 搜索房间".into()
                 }
             }
-            Phase::Creating { .. } => "opening a lobby (Steam)".into(),
-            Phase::Joining { .. } => "joining the friend's lobby (Steam)".into(),
+            Phase::Creating { .. } => "正在通过 Steam 创建房间".into(),
+            Phase::Joining { .. } => "正在加入好友的 Steam 房间".into(),
             Phase::Hosting if matches!(self.mode, LobbyMode::InviteOnly { .. }) => {
-                "hosting (Steam) - use Kindred Bell again to invite friends".into()
+                "正在通过 Steam 创建房间 - 再次使用结缘铃邀请好友".into()
             }
-            Phase::Hosting => "hosting (Steam) - waiting for friend".into(),
-            Phase::Joined => "joined the lobby (Steam), connecting to host".into(),
+            Phase::Hosting => "Steam 房间已创建，正在等待好友加入".into(),
+            Phase::Joined => "已加入 Steam 房间，正在连接房主".into(),
         }
     }
 
@@ -1036,7 +1074,7 @@ impl Lobby {
                             && target.take().is_some()
                         {
                             self.idle(5);
-                            return Some(Out::InviteFailed(format!("Could not join the invited Steam lobby ({e}).")));
+                            return Some(Out::InviteFailed(format!("无法加入收到邀请的 Steam 房间（{}）。", call_error_zh(&e))));
                         }
                         self.idle(3);
                         None
@@ -1067,7 +1105,7 @@ impl Lobby {
                                 self.lobby = 0;
                                 self.idle(5);
                                 if is_invite {
-                                    return Some(Out::InviteFailed("The host's Steam lobby is full.".into()));
+                                    return Some(Out::InviteFailed("房主的 Steam 房间已满，请稍后重试。".into()));
                                 }
                             } else {
                                 log::line(&format!("steam: could not enter the lobby, EChatRoomEnterResponse {response}"));
@@ -1076,7 +1114,7 @@ impl Lobby {
                                 self.idle(3);
                                 if is_invite {
                                     return Some(Out::InviteFailed(format!(
-                                        "Could not join the invited Steam lobby (response {response})."
+                                        "无法加入收到邀请的 Steam 房间（Steam 响应码 {response}）。"
                                     )));
                                 }
                             }
@@ -1152,7 +1190,7 @@ impl Lobby {
             self.create(LOBBY_TYPE_PUBLIC);
         } else {
             // Never fall back from LOBBY_TYPE_PRIVATE to a public/searchable lobby.
-            self.last_error = Some(why);
+            self.last_error = Some(create_error_zh(&why));
             self.idle(5);
         }
         None
@@ -1239,7 +1277,7 @@ impl Lobby {
                     }
                     self.idle(5);
                     return Some(Out::InviteFailed(format!(
-                        "The host runs another CooP Sekiro version (protocol {proto}, yours is {VERSION})."
+                        "房主使用了不同版本的 CooP Sekiro 联机模组（协议版本 {proto}，你的版本为 {VERSION}），请双方更新至相同版本。"
                     )));
                 }
             }
@@ -1257,7 +1295,7 @@ impl Lobby {
                     }
                     self.idle(5);
                     return Some(Out::InviteFailed(
-                        "The host's lobby did not provide an invite token (check mod versions).".into(),
+                        "房主的 Steam 房间未提供邀请凭证，请检查双方的模组版本是否一致。".into(),
                     ));
                 }
                 return None;
@@ -1324,6 +1362,19 @@ impl Trace {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn player_facing_steam_errors_are_translated() {
+        assert_eq!(call_error_zh("Steam returned no call handle"), "Steam 未返回有效的异步调用句柄");
+        assert_eq!(call_error_zh("call failed (ESteamAPICallFailure 2)"), "Steam 异步调用失败（错误码 2）");
+        assert_eq!(call_error_zh("lobby refused us (response 3)"), "Steam 拒绝加入房间（响应码 3）");
+        assert_eq!(call_error_zh("unknown Steam error 42"), "unknown Steam error 42");
+        assert_eq!(
+            create_error_zh("LobbyCreated EResult 10 (Steam lobby unavailable; switch Connection mode to Direct UDP or set transport = udp)"),
+            "Steam 房间创建失败（错误码 10）：当前 Steam 房间功能不可用，请将连接方式切换为“直连 UDP”，或在配置中将 transport 设为 udp。"
+        );
+        assert_eq!(create_error_zh("LobbyCreated EResult 42 (unknown platform error)"), "LobbyCreated EResult 42 (unknown platform error)");
+    }
 
     #[test]
     fn invite_token_has_prefix_length_and_uniqueness() {

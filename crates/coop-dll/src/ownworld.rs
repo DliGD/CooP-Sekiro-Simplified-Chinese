@@ -1513,7 +1513,7 @@ impl State {
                 }
             }
             self.finish_restore(a.slot);
-            crate::dialog::game_notice("Back in your own world. It now matches the shared world.".into(), crate::dialog::Importance::Membership, 8);
+            crate::dialog::game_notice("已返回自己的世界。当前世界已与共同世界同步。".into(), crate::dialog::Importance::Membership, 8);
             return Some(false);
         }
         fold(fm, &mut a);
@@ -1637,7 +1637,7 @@ impl State {
         ));
         if finish {
             self.finish_restore(a.slot);
-            crate::dialog::game_notice("Back in your own world. Progress from the shared world was kept.".into(), crate::dialog::Importance::Membership, 8);
+            crate::dialog::game_notice("已返回自己的世界。共同世界中的进度已保留。".into(), crate::dialog::Importance::Membership, 8);
         } else {
             // Written before the warp (fallback): the session stays until its load is seen.
             self.active = Some(a);
@@ -1649,7 +1649,7 @@ impl State {
     fn confirm_restore(&mut self) {
         if let Some(a) = self.active.take() {
             self.finish_restore(a.slot);
-            crate::dialog::game_notice("Back in your own world. Progress from the shared world was kept.".into(), crate::dialog::Importance::Membership, 8);
+            crate::dialog::game_notice("已返回自己的世界。共同世界中的进度已保留。".into(), crate::dialog::Importance::Membership, 8);
         }
     }
 

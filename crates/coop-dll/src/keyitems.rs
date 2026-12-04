@@ -1934,7 +1934,7 @@ impl KeyItems {
             }
             let Some((_, theirs)) = &l.list else { continue };
             l.checked = true;
-            let friend = peers.by_id(id).map(|p| p.name.clone()).filter(|s| !s.is_empty()).unwrap_or_else(|| "Friend".to_owned());
+            let friend = peers.by_id(id).map(|p| p.name.clone()).filter(|s| !s.is_empty()).unwrap_or_else(|| "好友".to_owned());
             check_keys(index, &mut self.repaired, theirs, &friend);
         }
     }
@@ -1990,10 +1990,10 @@ fn check_keys(index: &KeyIndex, repaired: &mut HashSet<u32>, theirs: &[u32], fri
         };
         let mut text = Vec::new();
         if !still_missing.is_empty() {
-            text.push(format!("You are missing: {} ({friend} has it)", list(&still_missing)));
+            text.push(format!("你缺少以下关键道具：{}（{friend} 已拥有）", list(&still_missing)));
         }
         if !missing_there.is_empty() {
-            text.push(format!("{friend} is missing: {}", list(&missing_there)));
+            text.push(format!("{friend} 缺少以下关键道具：{}", list(&missing_there)));
         }
         if !text.is_empty() {
             bossrules::notice(text.join(" / "), 10);

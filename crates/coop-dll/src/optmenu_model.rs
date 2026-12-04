@@ -200,7 +200,7 @@ pub fn label_of(row: &RowDef, v: i64) -> String {
     match row.kind {
         Pct => format!("{v} %"),
         Scale => format!("{v} %"),
-        OnOff => (if v != 0 { "On" } else { "关闭" }).to_owned(),
+        OnOff => (if v != 0 { "开启" } else { "关闭" }).to_owned(),
         Choice(l) => l[clamp_for(row, v) as usize].to_owned(),
     }
 }
@@ -361,7 +361,7 @@ mod tests {
             assert_eq!(value_at(r, 0, 1, Role::Client, false), None);
         }
         assert_eq!(items(row("enemy_health_scaling"), 60, Role::Client, true)[0].label, "60 %");
-        assert_eq!(items(row("death_debuffs"), 1, Role::Client, true)[0].label, "On");
+        assert_eq!(items(row("death_debuffs"), 1, Role::Client, true)[0].label, "开启");
     }
 
     #[test]

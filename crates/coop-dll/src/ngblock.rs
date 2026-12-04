@@ -47,7 +47,7 @@ const COMMIT_PROLOGUE: [u8; 15] = [0x48, 0x8B, 0xC4, 0x57, 0x41, 0x56, 0x41, 0x5
 const NO_RVA: usize = 0xA8D030;
 /// push rbx / sub rsp, 30h.
 const NO_PROLOGUE: [u8; 6] = [0x40, 0x53, 0x48, 0x83, 0xEC, 0x30];
-pub const NOTICE: &str = "New Game+ is off in co-op. Leave co-op, then use the Dilapidated Temple idol.";
+pub const NOTICE: &str = "联机期间无法开启新游戏+。请先退出联机，再前往破旧寺院的鬼佛处开启。";
 
 static COMMIT_TRAMP: AtomicUsize = AtomicUsize::new(0);
 static NO_TRAMP: AtomicUsize = AtomicUsize::new(0);

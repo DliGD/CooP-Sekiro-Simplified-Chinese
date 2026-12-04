@@ -676,13 +676,13 @@ pub fn reconcile_removed_qty(before: u32, after: u32, requested: u32) -> RemoveO
 /// unequip and hash buckets unlink cleanly regardless of stack size (`3`, `4`, `99`, etc.).
 fn remove_goods(full_id: u32, drop_qty: u32) -> Result<(String, u32, u32), &'static str> {
     if (full_id >> 28) != CAT_GOODS || drop_qty == 0 {
-        return Err("Invalid item.");
+        return Err("无效道具。");
     }
-    let name = droppable_name(full_id).ok_or("This item cannot be dropped.")?;
-    let (entries, _, _) = scan_goods_inventory_entries().ok_or("Inventory unreadable.")?;
+    let name = droppable_name(full_id).ok_or("此道具无法丢弃。")?;
+    let (entries, _, _) = scan_goods_inventory_entries().ok_or("无法读取物品栏。")?;
     let before_total: u32 = entries.iter().filter(|&&(_, id, _)| id == full_id).map(|&(_, _, q)| q).sum();
     if before_total < drop_qty {
-        return Err("Not enough items in inventory.");
+        return Err("物品栏中的道具数量不足。");
     }
     let target_total = before_total - drop_qty;
     let param_id = full_id & 0x0FFF_FFFF;
@@ -691,7 +691,7 @@ fn remove_goods(full_id: u32, drop_qty: u32) -> Result<(String, u32, u32), &'sta
 
     for _ in 0..16 {
         let Some((cur_entries, _, _)) = scan_goods_inventory_entries() else {
-            return Err("Inventory unreadable.");
+            return Err("无法读取物品栏。");
         };
         let mut cur_total = 0u32;
         let mut first_match: Option<(usize, u32)> = None;
@@ -713,23 +713,23 @@ fn remove_goods(full_id: u32, drop_qty: u32) -> Result<(String, u32, u32), &'sta
         match plan_removal_step(entry_qty, need) {
             RemovalStep::PartialWrite(new_qty) => {
                 if !write::<u32>(entry_addr + 8, new_qty) {
-                    return Err("Failed to update inventory quantity.");
+                    return Err("更新物品栏数量失败。");
                 }
             }
             RemovalStep::FullStack { write_one_first } => {
                 if write_one_first && !write::<u32>(entry_addr + 8, 1) {
-                    return Err("Failed to update inventory quantity.");
+                    return Err("更新物品栏数量失败。");
                 }
                 let _ = remove_fn(0, GOODS_SHIFTED, param_id, 1);
             }
         }
-        let next_total = total_goods_qty(full_id).ok_or("Inventory verification failed.")?;
+        let next_total = total_goods_qty(full_id).ok_or("物品栏数量验证失败。")?;
         if next_total >= cur_total {
             break;
         }
     }
 
-    let after_total = total_goods_qty(full_id).ok_or("Inventory verification failed.")?;
+    let after_total = total_goods_qty(full_id).ok_or("物品栏数量验证失败。")?;
     match reconcile_removed_qty(before_total, after_total, drop_qty) {
         RemoveOutcome::Exact(n) => Ok((name, n, after_total)),
         RemoveOutcome::Partial { removed, .. } => {
@@ -748,7 +748,7 @@ fn remove_goods(full_id: u32, drop_qty: u32) -> Result<(String, u32, u32), &'sta
             log::line(&format!(
                 "itemdrop: ERROR removing {full_id:#x} x{drop_qty}: before {before_total}, after {after_total}"
             ));
-            Err("Inventory check mismatch; drop cancelled.")
+            Err("物品栏校验不一致，已取消丢弃。")
         }
     }
 }
@@ -851,7 +851,7 @@ impl ItemDrop {
         if let Some(n) = self.names.get(&d.drop_id) {
             return n.clone();
         }
-        let n = items::goods_name(d.full_id & 0x0FFF_FFFF).unwrap_or_else(|| format!("Item #{}", d.full_id & 0x0FFF_FFFF));
+        let n = items::goods_name(d.full_id & 0x0FFF_FFFF).unwrap_or_else(|| format!("道具 #{}", d.full_id & 0x0FFF_FFFF));
         self.names.insert(d.drop_id, n.clone());
         n
     }
@@ -958,7 +958,7 @@ impl ItemDrop {
         while let Some((full_id, qty, name)) = self.pending_grants.pop_front() {
             if keyitems::grant_entries(&[[full_id, qty, u32::MAX, 0]]) {
                 log::line(&format!("itemdrop: picked up {name} x{qty}"));
-                self.set_feedback(format!("Picked up {name} x{qty}"), now);
+                self.set_feedback(format!("已拾取 {name} ×{qty}"), now);
                 self.inv_at = None;
             } else {
                 self.pending_grants.push_front((full_id, qty, name));
@@ -1016,9 +1016,9 @@ impl ItemDrop {
         // Process queued UI drop requests safely on the game thread.
         if let Some((full_id, req_qty)) = take_drop_request() {
             if in_world_for < Duration::from_secs(1) || game::load_pending() || player.hp().is_none_or(|h| h <= 0) {
-                self.set_feedback("Cannot drop items right now.".into(), now);
+                self.set_feedback("当前无法丢弃道具。".into(), now);
             } else if !self.table.can_accept_drop() {
-                self.set_feedback(format!("Ground drop limit reached ({MAX_DROPS})."), now);
+                self.set_feedback(format!("地面掉落物已达上限（{MAX_DROPS}）。"), now);
             } else if let (Some(block), Some(pos)) = (here, player.position().filter(|p| game::sane_pos(*p))) {
                 match remove_goods(full_id, req_qty) {
                     Ok((name, actual_qty, remaining_total)) => {
@@ -1049,12 +1049,12 @@ impl ItemDrop {
                         log::line(&format!(
                             "itemdrop: dropped {name} x{actual_qty} (remaining {remaining_total}, id {drop_id:#x}, block {block})"
                         ));
-                        self.set_feedback(format!("Dropped {name} x{actual_qty} (remaining: {remaining_total})"), now);
+                        self.set_feedback(format!("已丢弃 {name} ×{actual_qty}（剩余：{remaining_total}）"), now);
                     }
                     Err(e) => self.set_feedback(e.to_owned(), now),
                 }
             } else {
-                self.set_feedback("World position unavailable.".into(), now);
+                self.set_feedback("无法获取当前世界坐标。".into(), now);
             }
         }
 

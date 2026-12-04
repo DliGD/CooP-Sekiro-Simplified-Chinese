@@ -1293,12 +1293,12 @@ fn alive_wait_over(state: u8, alive_for: Duration) -> bool {
 /// text says what the dark screen is.
 fn wait_overlay(phase_a: bool, name: &str, f8: bool) -> String {
     let mut s = if phase_a {
-        format!("Waiting for {name} to end the boss fight\nThe screen stays dark until then; you will revive when it ends")
+        format!("等待 {name} 结束 Boss 战\nBoss 战结束前画面将保持黑屏；战斗结束后你会复活。")
     } else {
-        format!("Spectating {name}")
+        format!("正在观战：{name}")
     };
     if f8 {
-        s.push_str(" - [F8] wake at idol");
+        s.push_str("（按 F8 可在鬼佛处复活）");
     }
     s
 }
@@ -1332,7 +1332,7 @@ fn friend_name(p: Option<&PeerFrame>, net: &Option<&mut Net>) -> String {
     p.map(|p| p.name.as_str())
         .or_else(|| net.as_deref().and_then(|n| n.peer_name()))
         .filter(|s| !s.is_empty())
-        .unwrap_or("Friend")
+        .unwrap_or("好友")
         .to_string()
 }
 
@@ -2664,14 +2664,14 @@ impl BossRules {
 
     /// Overlay for a peer's `EV_BOSS(1)`: name, distance, and the way in.
     fn announce_friend_boss(&self, name: &str, player: Chr, remote: Option<Snapshot>, here: Option<i32>, alive: bool) {
-        let mut text = format!("{name} started a boss fight");
+        let mut text = format!("{name} 正在挑战 Boss");
         if let Some(r) = remote.filter(|r| here == Some(r.block))
             && let Some(p) = player.position()
         {
             let dist = game::distance(p, r.pos);
-            text += &format!(" ({dist:.0} m away)");
+            text += &format!("（距离 {dist:.0} 米）");
             if dist > 30.0 && alive {
-                text += " - go through the fog gate to join";
+                text += "，穿过雾门即可加入";
             }
         }
         // bossgate.rs: its start flags wait until we are near (or the boss falls).
@@ -2711,7 +2711,7 @@ impl BossRules {
             "spectate: post-boss revive at Idol complete for boss {} (gourd/hp/resurrect + storage restock, ok = {ok})",
             r.boss_entity
         ));
-        notice("Boss defeated - revived at Idol (gourd & storage restocked)".into(), 8);
+        notice("Boss 已被击败 - 已在鬼佛处复活（伤药葫芦与道具已补满）".into(), 8);
         self.post_boss_revive = None;
     }
 
@@ -2853,7 +2853,7 @@ impl BossRules {
         }
         if EXPEL_REQ.swap(false, Ordering::AcqRel) && self.expel.is_none() {
             self.expel = Some(game::WarpWait::default());
-            notice("Friend rested - sending you back to your idol".into(), 8);
+            notice("好友已休息 - 正在将你送回自己的鬼佛处".into(), 8);
         }
         let Some(wait) = self.expel.as_mut() else { return false };
         if !alive {
@@ -3284,10 +3284,10 @@ mod tests {
 
     #[test]
     fn phase_a_says_the_screen_is_dark() {
-        assert_eq!(wait_overlay(false, "Kuro", false), "Spectating Kuro");
-        assert!(wait_overlay(true, "Kuro", false).contains("stays dark"));
-        assert!(wait_overlay(true, "Kuro", false).contains("will revive"));
-        assert!(wait_overlay(true, "Kuro", true).ends_with("[F8] wake at idol"));
+        assert_eq!(wait_overlay(false, "Kuro", false), "正在观战：Kuro");
+        assert!(wait_overlay(true, "Kuro", false).contains("画面将保持黑屏"));
+        assert!(wait_overlay(true, "Kuro", false).contains("战斗结束后你会复活"));
+        assert!(wait_overlay(true, "Kuro", true).ends_with("（按 F8 可在鬼佛处复活）"));
     }
 
     #[test]

@@ -1099,7 +1099,7 @@ impl World {
         if on && crate::game::event_flag(id) == Some(false) && idol_flags().is_some_and(|s| s.contains(&id)) {
             log::line(&format!("world: the friend unlocked idol flag {id} for us too"));
             // The game's own "SCULPTOR'S IDOL FOUND" banner, as vanilla lights an idol (dialog.rs).
-            crate::dialog::idol_banner("Your companion found a new Sculptor's Idol. It is unlocked for you too.");
+            crate::dialog::idol_banner("同伴发现了一尊新的鬼佛，你也已解锁该鬼佛。");
         }
         // Our hook sees this write too; `known` makes it no news.
         self.known.insert(id, on);

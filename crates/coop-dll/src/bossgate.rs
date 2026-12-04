@@ -454,7 +454,7 @@ fn tick_peer(
             ));
             if !pg.entered_logged {
                 pg.entered_logged = true;
-                *notice = Some("Joining your friend's boss fight".to_owned());
+                *notice = Some("正在加入好友的 Boss 战".to_owned());
             }
         }
     }

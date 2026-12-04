@@ -106,18 +106,44 @@ enum Kind {
 
 const KINDS: [Kind; 3] = [Kind::Host, Kind::Join, Kind::Leave];
 
-/// `wide!("text")`: a NUL-terminated UTF-16 static (ASCII only), never freed.
+/// `wide!("text")`: a NUL-terminated UTF-16 static, including non-ASCII text, never freed.
 macro_rules! wide {
     ($s:expr) => {{
         const S: &str = $s;
+        // UTF-16 code units never outnumber UTF-8 bytes, so this is a sufficient
+        // compile-time buffer even when a character needs a surrogate pair.
         const N: usize = S.len() + 1;
         static W: [u16; N] = {
             let b = S.as_bytes();
             let mut o = [0u16; N];
             let mut i = 0;
+            let mut j = 0;
             while i < b.len() {
-                o[i] = b[i] as u16;
-                i += 1;
+                let first = b[i];
+                let (mut cp, count) = if first < 0x80 {
+                    (first as u32, 1)
+                } else if first < 0xE0 {
+                    ((((first & 0x1F) as u32) << 6) | ((b[i + 1] & 0x3F) as u32), 2)
+                } else if first < 0xF0 {
+                    ((((first & 0x0F) as u32) << 12)
+                        | (((b[i + 1] & 0x3F) as u32) << 6)
+                        | ((b[i + 2] & 0x3F) as u32), 3)
+                } else {
+                    ((((first & 0x07) as u32) << 18)
+                        | (((b[i + 1] & 0x3F) as u32) << 12)
+                        | (((b[i + 2] & 0x3F) as u32) << 6)
+                        | ((b[i + 3] & 0x3F) as u32), 4)
+                };
+                if cp <= 0xFFFF {
+                    o[j] = cp as u16;
+                    j += 1;
+                } else {
+                    cp -= 0x1_0000;
+                    o[j] = (0xD800 + (cp >> 10)) as u16;
+                    o[j + 1] = (0xDC00 + (cp & 0x3FF)) as u16;
+                    j += 2;
+                }
+                i += count;
             }
             o
         };
@@ -125,9 +151,9 @@ macro_rules! wide {
     }};
 }
 
-const HOST_NAME: &str = "Kindred Bell";
-const JOIN_NAME: &str = "Kindred Charm";
-const LEAVE_NAME: &str = "Severed Thread";
+const HOST_NAME: &str = "结缘铃";
+const JOIN_NAME: &str = "结缘护符";
+const LEAVE_NAME: &str = "断缘之线";
 
 /// Players in the session now (puppet.rs publishes it every frame; 1 = solo).
 fn session_players() -> u8 {
@@ -137,7 +163,7 @@ fn session_players() -> u8 {
 /// The Charm while connected to a full world of 3+ (`max` > 2): "This world is full (N/N)."
 /// Two players keep the old "Already in co-op" text.
 fn full_text(players: u8, max: u8) -> Option<String> {
-    (max > 2 && players >= max).then(|| format!("This world is full ({players}/{max})."))
+    (max > 2 && players >= max).then(|| format!("房间已满（{players}/{max}）。"))
 }
 
 fn name_of(kind: Kind) -> &'static str {
@@ -171,19 +197,19 @@ const ICON_SOURCES: [&[&str]; 3] = [
 fn texts(kind: Kind) -> [*const u16; 3] {
     match kind {
         Kind::Host => [
-            wide!("Kindred Bell"),
-            wide!("Ring to open your world to companions. Ring again while hosting to invite friends via Steam."),
-            wide!("A small bell bound by a shared vow.\nIts faint toll carries far, to one who knows the vow.\n\nRing it to open your world to companions.\nRing it again while waiting to open the Steam invite menu."),
+            wide!("结缘铃"),
+            wide!("摇响铃铛，向同伴开放你的世界。作为房主时再次摇响，可通过 Steam 邀请好友。"),
+            wide!("一只因共同誓约而结缘的小铃。\n微弱的铃声也能传至远方，唤来知晓誓约之人。\n\n摇响它，向同伴开放你的世界。\n等待同伴时再次摇响，可打开 Steam 邀请菜单。"),
         ],
         Kind::Join => [
-            wide!("Kindred Charm"),
-            wide!("Seek a companion's world that shares your password."),
-            wide!("A worn charm, warm to the touch.\nIt tugs gently toward its twin, wherever it may be.\n\nUse to seek the world of a companion\nwho shares your password, and travel there."),
+            wide!("结缘护符"),
+            wide!("寻找与你使用相同密码的同伴世界。"),
+            wide!("一枚略显陈旧、触手温热的护符。\n无论另一枚护符身在何处，它都会轻轻牵引着你。\n\n使用它，寻找与你共享密码的同伴世界，\n并前往那里。"),
         ],
         Kind::Leave => [
-            wide!("Severed Thread"),
-            wide!("Leave the shared world / close your world to companions."),
-            wide!("A red thread, cut clean.\nWhat was bound is bound no longer.\n\nUse to leave a companion's world, or to close\nyour own. When the host closes their world,\nthe companion returns to their own."),
+            wide!("断缘之线"),
+            wide!("离开同伴的世界，或关闭自己的世界。"),
+            wide!("一缕红线，已被利落斩断。\n曾经相连之物，如今不再相系。\n\n使用它可离开同伴的世界，或关闭自己的世界。\n房主关闭世界后，同伴将返回自己的世界。"),
         ],
     }
 }
@@ -220,17 +246,17 @@ static STAGE: AtomicU8 = AtomicU8::new(STAGE_UNKNOWN);
 /// Overlay text while there is no session (after "Co-op: ").
 pub fn solo_hint() -> String {
     if !ENABLED.load(Ordering::Relaxed) {
-        return "solo (connection_items = 0: set auto_connect = 1 to connect)".into();
+        return "单人模式（connection_items = 0：将 auto_connect 设为 1 以连接）".into();
     }
     match STAGE.load(Ordering::Relaxed) {
-        STAGE_TUTORIAL => "co-op unlocks after the tutorial, at the Dilapidated Temple idol".into(),
-        STAGE_REST => "rest at an idol to receive the co-op items".into(),
+        STAGE_TUTORIAL => "完成序章后，可在破旧寺院的鬼佛处解锁联机".into(),
+        STAGE_REST => "在鬼佛处休息以获得联机道具".into(),
         STAGE_READY if settings::uses_steam_invites() => {
-            format!("use {HOST_NAME} to host, or accept a Steam invite to join")
+            format!("使用{HOST_NAME}创建房间，或接受 Steam 邀请加入" )
         }
-        STAGE_READY => format!("use {HOST_NAME} to host or {JOIN_NAME} to join"),
-        STAGE_FAILED => "co-op items unavailable (see log.txt), use auto_connect = 1".into(),
-        _ => "solo".into(),
+        STAGE_READY => format!("使用{HOST_NAME}创建房间，或使用{JOIN_NAME}加入"),
+        STAGE_FAILED => "联机道具不可用（请查看 log.txt），可将 auto_connect 设为 1".into(),
+        _ => "单人模式".into(),
     }
 }
 
@@ -807,18 +833,18 @@ impl State {
         let no_password = cfg.password.is_empty() && !invite_only;
         match kind {
             Kind::Host | Kind::Join if no_password => None,
-            Kind::Host if connected => Some("Resync the world? Both of you will rest."),
+            Kind::Host if connected => Some("要同步双方的世界吗？双方都会在鬼佛处休息。"),
             Kind::Join if connected => None,
             Kind::Join if invite_only && !has_invite => None,
             Kind::Host if link == Link::Hosting && intent == Some(Intent::Host) => None,
             Kind::Join if link == Link::Searching && intent == Some(Intent::Join) => None,
-            Kind::Host => Some("Open your world to a companion?"),
-            Kind::Join => Some("Seek a companion's world and join it?"),
+            Kind::Host => Some("要向同伴开放你的世界吗？"),
+            Kind::Join => Some("要寻找并加入同伴的世界吗？"),
             Kind::Leave if link == Link::Off && !matches!(intent, Some(Intent::Host | Intent::Join)) => None,
             Kind::Leave if matches!(link, Link::HostConnected | Link::Hosting) || intent == Some(Intent::Host) => {
-                Some(if session_players() > 2 { "Close your world to your companions?" } else { "Close your world to your companion?" })
+                Some(if session_players() > 2 { "要关闭世界并让所有同伴返回各自的世界吗？" } else { "要关闭世界并让同伴返回自己的世界吗？" })
             }
-            Kind::Leave => Some("Sever the bond and leave the shared world?"),
+            Kind::Leave => Some("要斩断羁绊并离开共同世界吗？"),
         }
     }
 
@@ -838,7 +864,7 @@ impl State {
         let no_password = cfg.password.is_empty() && !invite_only;
         let text: String = match kind {
             Kind::Host | Kind::Join if no_password => {
-                "Set a password in sekiro_coop_settings.ini first.".into()
+                "请先在 sekiro_coop_settings.ini 中设置联机密码。".into()
             }
             // Already connected: the Bell resyncs the world (both players rest), after the
             // dialog's yes, or (no dialog) confirmed by a second use within 5 s.
@@ -853,47 +879,47 @@ impl State {
             },
             // 3+ players (PLAN-MULTIPLAYER P4): a full world says so.
             Kind::Join if connected && let Some(t) = full_text(session_players(), crate::tuning::max_players()) => t,
-            Kind::Host | Kind::Join if connected => format!("Already in co-op. Use {LEAVE_NAME} to leave first."),
+            Kind::Host | Kind::Join if connected => format!("已经处于联机状态。请先使用{LEAVE_NAME}退出联机。"),
             Kind::Host if link == Link::Hosting && intent == Some(Intent::Host) => {
                 if invite_only {
                     net::request_invite_overlay();
-                    "Opening Steam invite menu...".into()
+                    "正在打开 Steam 邀请菜单……".into()
                 } else {
-                    "Your world is already open.".into()
+                    "你的世界已经开放。".into()
                 }
             }
-            Kind::Join if link == Link::Searching && intent == Some(Intent::Join) => "Already searching for a companion's world.".into(),
+            Kind::Join if link == Link::Searching && intent == Some(Intent::Join) => "正在寻找同伴的世界。".into(),
             Kind::Join if invite_only && !has_invite => {
-                "Accept a game invite from the host in Steam to join.".into()
+                "请在 Steam 中接受房主发出的游戏邀请以加入。".into()
             }
             Kind::Host => {
                 net::set_intent(Intent::Host);
                 if invite_only {
-                    "Your world is open. Use Kindred Bell again to invite friends.".into()
+                    "你的世界已开放。再次使用结缘铃即可邀请好友。".into()
                 } else {
-                    "Your world is open. Waiting for a companion...".into()
+                    "你的世界已开放，正在等待同伴加入……".into()
                 }
             }
             Kind::Join => {
                 net::set_intent(Intent::Join);
-                "Searching for a companion's world...".into()
+                "正在寻找同伴的世界……".into()
             }
             Kind::Leave if link == Link::Off && !matches!(intent, Some(Intent::Host | Intent::Join)) => {
-                "You are not in co-op.".into()
+                "当前未处于联机状态。".into()
             }
             Kind::Leave => {
                 net::set_intent(Intent::Solo);
                 // A client's Thread leaves alone (the others stay with the host); the
                 // host's closes the world for everyone.
                 match link {
-                    Link::ClientConnected => "You left the shared world.".into(),
+                    Link::ClientConnected => "你已离开共同世界。".into(),
                     Link::HostConnected if session_players() > 2 => {
-                        "Your world is closed. Your companions return to their own worlds.".into()
+                        "你的世界已关闭，所有同伴将返回各自的世界。".into()
                     }
-                    Link::HostConnected => "Your world is closed. Your companion returns to their own world.".into(),
-                    Link::Hosting => "Your world is closed to companions.".into(),
-                    Link::Searching => "Stopped searching.".into(),
-                    Link::Off => "Co-op stopped.".into(),
+                    Link::HostConnected => "你的世界已关闭，同伴将返回自己的世界。".into(),
+                    Link::Hosting => "你的世界已不再对同伴开放。".into(),
+                    Link::Searching => "已停止搜索。".into(),
+                    Link::Off => "联机已结束。".into(),
                 }
             }
         };
@@ -998,7 +1024,7 @@ impl State {
 pub fn on_frame() {
     if let Some(lobby_id) = crate::steam::poll_invite() {
         net::accept_steam_invite(lobby_id);
-        bossrules::notice("Steam invite accepted. Connecting to host...".into(), 5);
+        bossrules::notice("已接受 Steam 邀请，正在连接房主……".into(), 5);
     }
     // The game's own message box (dialog.rs): open / poll ours before the items read answers.
     crate::dialog::tick();
@@ -1023,7 +1049,7 @@ mod full_tests {
     fn charm_full_text_only_with_room_for_three_or_more() {
         assert_eq!(full_text(2, 2), None, "two players: the old text");
         assert_eq!(full_text(3, 4), None);
-        assert_eq!(full_text(4, 4).as_deref(), Some("This world is full (4/4)."));
-        assert_eq!(full_text(6, 6).as_deref(), Some("This world is full (6/6)."));
+        assert_eq!(full_text(4, 4).as_deref(), Some("房间已满（4/4）。"));
+        assert_eq!(full_text(6, 6).as_deref(), Some("房间已满（6/6）。"));
     }
 }

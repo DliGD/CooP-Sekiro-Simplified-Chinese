@@ -56,9 +56,9 @@ enum Skip {
 
 fn skip_text(b: i32) -> &'static str {
     match b {
-        1 => "boss fight",
-        2 => "no safe moment (menu / talk / death) within 20 s",
-        _ => "unknown",
+        1 => "Boss 战期间",
+        2 => "20 秒内没有安全时机（菜单 / 对话 / 死亡状态）",
+        _ => "未知原因",
     }
 }
 
@@ -102,13 +102,13 @@ pub fn bell_used() -> Option<String> {
                 ARMED.store(0, Ordering::Release);
                 st.local_request = Some("bell");
                 log::line("resync: confirmed with the Kindred Bell");
-                Some("Resyncing the world: both players rest.".to_string())
+                Some("正在同步世界：双方将在鬼佛处休息。".to_string())
             }
             _ => {
                 st.armed_at = Some(now);
                 ARMED.store(1, Ordering::Release);
                 log::line("resync: Kindred Bell used while connected, waiting for a second use to confirm");
-                Some("Use again to resync the world (both rest).".to_string())
+                Some("再次使用以同步世界（双方都会休息）。".to_string())
             }
         }
     })
@@ -137,7 +137,7 @@ pub fn on_event(a: i32, b: i32) {
             log::line(&format!("resync: requested by the friend (their idol {b})"));
             st.pending = Some(("friend", b, Instant::now()));
             st.wait.reset();
-            bossrules::notice("Your companion resyncs the world: resting.".into(), 5);
+            bossrules::notice("同伴正在同步世界：即将休息。".into(), 5);
         }
         DONE => {
             log::line(&format!(
@@ -149,7 +149,7 @@ pub fn on_event(a: i32, b: i32) {
         SKIPPED => {
             st.asked_at = None;
             log::line(&format!("resync: the friend skipped it ({})", skip_text(b)));
-            bossrules::notice(format!("Your companion could not rest ({}).", skip_text(b)), 5);
+            bossrules::notice(format!("同伴无法休息（{}）。", skip_text(b)), 5);
         }
         _ => log::line(&format!("resync: unknown event ({a}, {b})")),
     });
@@ -201,10 +201,10 @@ pub fn tick(world: &mut World, net: &mut Net, session: u64, in_world_for: Durati
         let busy = rest.is_some() || with(|st| st.last_done.is_some_and(|t| t.elapsed() < COOLDOWN)).unwrap_or(false);
         if busy {
             log::line(&format!("resync: {how} ignored, a resync ran or is running"));
-            bossrules::notice("A resync is already running.".into(), 4);
+            bossrules::notice("世界同步已在进行中。".into(), 4);
         } else if in_boss_fight(world) {
             log::line(&format!("resync: {how} refused, boss fight"));
-            bossrules::notice("Not during a boss fight.".into(), 5);
+            bossrules::notice("Boss 战期间无法同步世界。".into(), 5);
         } else {
             let idol = idol_here(-1).unwrap_or(-1);
             net.send_event(EV_RESYNC, REQUEST, idol);
@@ -219,7 +219,7 @@ pub fn tick(world: &mut World, net: &mut Net, session: u64, in_world_for: Durati
             });
             // The double-use Bell said so already (`bell_used`).
             if how != "bell" {
-                bossrules::notice("Resyncing the world: both players rest.".into(), 5);
+                bossrules::notice("正在同步世界：双方将在鬼佛处休息。".into(), 5);
             }
         }
     }
@@ -235,7 +235,7 @@ pub fn tick(world: &mut World, net: &mut Net, session: u64, in_world_for: Durati
         WarpGate::Wait => {}
         WarpGate::GaveUp => {
             log::line(&format!("resync: ({who}) gave up: no safe moment within 20 s"));
-            bossrules::notice("Resync failed: close the menu and try again.".into(), 5);
+            bossrules::notice("世界同步失败：请关闭菜单后重试。".into(), 5);
             finish(net, Some(Skip::NoSafeMoment));
         }
         WarpGate::Go => {
@@ -272,8 +272,8 @@ mod tests {
     #[test]
     fn skip_reasons_have_texts() {
         for s in [Skip::BossFight, Skip::NoSafeMoment] {
-            assert_ne!(skip_text(s as i32), "unknown");
+            assert_ne!(skip_text(s as i32), "未知原因");
         }
-        assert_eq!(skip_text(99), "unknown");
+        assert_eq!(skip_text(99), "未知原因");
     }
 }

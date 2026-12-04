@@ -70,7 +70,7 @@ const ARM_FOR_MS: u64 = 60_000;
 const MENU_MAN_RVA: usize = 0x3D67408;
 /// MenuMan menu state 135 (`0x1408BF330`): the return-to-title request.
 const STATE_135: usize = 0x20 + 4 * 135;
-pub const NOTICE: &str = "Use Severed Thread to leave co-op before quitting.";
+pub const NOTICE: &str = "退出游戏前，请先使用断缘之线离开联机。";
 
 /// `_Do_call` of the default "disabled" predicate of a CommandSelectDialog::Command:
 /// `xor al, al; ret` and int3 padding (the next function starts 16 bytes on).
@@ -93,7 +93,7 @@ const MSG_PROLOGUE: [u8; 9] = [0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x49, 0x8B, 0
 const MENU_TEXT_BANKS: [u32; 3] = [200, 232, 272];
 const QUIT_LABEL_ID: u32 = 110500;
 /// Short: the menu row cuts longer text (live 2026-10-24); the press notice explains.
-const LABEL_SUFFIX: &str = " (in co-op)";
+const LABEL_SUFFIX: &str = "（联机中）";
 
 static PRED_TRAMP: AtomicUsize = AtomicUsize::new(0);
 static PRED_HOOKED: AtomicBool = AtomicBool::new(false);
@@ -421,8 +421,8 @@ mod tests {
     fn quit_label_text() {
         assert!(is_quit_label(200, 110500) && is_quit_label(232, 110500) && is_quit_label(272, 110500));
         assert!(!is_quit_label(200, 110501) && !is_quit_label(101, 110500));
-        assert_eq!(quit_label(Some("Quit Game")), "Quit Game (in co-op)");
-        assert_eq!(quit_label(Some("")), "Quit Game (in co-op)");
-        assert_eq!(quit_label(None), "Quit Game (in co-op)");
+        assert_eq!(quit_label(Some("Quit Game")), "Quit Game（联机中）");
+        assert_eq!(quit_label(Some("")), "Quit Game（联机中）");
+        assert_eq!(quit_label(None), "Quit Game（联机中）");
     }
 }

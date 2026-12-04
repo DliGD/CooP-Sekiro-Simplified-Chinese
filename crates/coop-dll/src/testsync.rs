@@ -185,7 +185,7 @@ impl TestSync {
             } else {
                 // No download while the game runs (user rule 2026-10-23): play.cmd
                 // fetches the host's build before the next launch.
-                self.notice = Some("Eri versio kuin hostilla: sulje peli ja aja play.cmd (päivittää ennen käynnistystä)".into());
+                self.notice = Some("你的模组版本与房主不同：请关闭游戏并运行 play.cmd，启动前会自动更新。".into());
                 log::line(&format!("testsync: host has build {id:016x}, ours {mine:016x?}: run play.cmd to update"));
             }
         }
@@ -214,7 +214,7 @@ impl TestSync {
     fn finish_download(&mut self, id: u64, all: &[u8]) {
         if fnv(all) != id || all.len() > MAX_DLL || all.get(..2) != Some(b"MZ") {
             log::line("testsync: downloaded build does not match its fingerprint, dropped");
-            self.notice = Some("Päivitys epäonnistui (tiedosto vioittunut)".into());
+            self.notice = Some("更新失败：下载的文件已损坏。".into());
             self.want_sent = false;
             return;
         }
@@ -224,9 +224,9 @@ impl TestSync {
         let ok = fs::create_dir_all(&dir).is_ok() && fs::write(&tmp, all).is_ok() && fs::rename(&tmp, &fin).is_ok();
         log::line(&format!("testsync: build {id:016x} downloaded ({} bytes), stored in {} (ok = {ok})", all.len(), fin.display()));
         self.notice = Some(if ok {
-            "Päivitys ladattu: sulje peli ja käynnistä se play.cmd:llä".into()
+            "更新文件已下载：请关闭游戏，然后运行 play.cmd 启动。".into()
         } else {
-            "Päivityksen tallennus epäonnistui".into()
+            "更新文件保存失败。".into()
         });
     }
 

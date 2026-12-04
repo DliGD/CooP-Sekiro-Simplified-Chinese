@@ -269,7 +269,7 @@ impl Puppet {
                     log::line(&format!("stuck: the free-cam switch GameRend+0xE0 was {v} (not ours): written 0"));
                 }
                 self.event_notice = Some((
-                    "The game stopped answering Esc. Letting go of the mod's holds;\nif nothing changes you are sent to your idol".to_string(),
+                    "游戏已无法响应 Esc 键。正在解除模组对按键的拦截；\n如果仍无反应，你将被送回鬼佛处。".to_string(),
                     std::time::Instant::now(),
                     10,
                 ));
@@ -285,14 +285,14 @@ impl Puppet {
                 }
                 let idol = game::last_idol();
                 log::line(&format!("stuck: still no input {} s after letting go: warping to our last idol {idol}. {}", crate::stuck::WARP_AFTER.as_secs(), state()));
-                self.event_notice = Some(("Still stuck: sending you to your idol".to_string(), std::time::Instant::now(), 8));
+                self.event_notice = Some(("仍然无法操作：正在将你送回鬼佛处。".to_string(), std::time::Instant::now(), 8));
                 game::warp_to_idol(idol);
                 true
             }
             Action::GiveUp => {
                 log::line(&format!("stuck: still no input after the warp, giving up until the next loading screen. {}", state()));
                 self.event_notice = Some((
-                    "Still stuck. Close the game (Alt+F4) and send log.txt".to_string(),
+                    "仍然无法操作。请使用 Alt+F4 关闭游戏，并发送 log.txt。".to_string(),
                     std::time::Instant::now(),
                     20,
                 ));
@@ -351,7 +351,7 @@ impl Puppet {
                 log::line("menu: edit ignored (ingame_menu = 0)");
             } else if !menu::can_edit(role) {
                 log::line("menu: edit refused (client)");
-                menu::set_save_result("Not changed: only the host can change these.".into());
+                menu::set_save_result("未作修改：只有房主可以更改这些设置。".into());
             } else {
                 use std::sync::atomic::Ordering::Relaxed;
                 let c = |x: u16| menu::clamp_pct(x as i64);
@@ -371,8 +371,8 @@ impl Puppet {
                     v.enemy_hp, v.enemy_posture, v.boss_hp, v.boss_posture, v.death_debuffs
                 ));
                 menu::set_save_result(match saved {
-                    Ok(()) => "Applied and saved to the settings file.".into(),
-                    Err(e) => format!("Applied, but NOT saved: {e}"),
+                    Ok(()) => "已应用并保存到设置文件。".into(),
+                    Err(e) => format!("已应用，但保存失败：{e}"),
                 });
             }
         }
@@ -480,7 +480,7 @@ impl Puppet {
         let present: Vec<(PeerId, String)> = net
             .as_ref()
             .filter(|n| n.connected())
-            .map(|n| n.peers().map(|p| (p.id(), if p.name().is_empty() { "Friend" } else { p.name() }.to_string())).collect())
+            .map(|n| n.peers().map(|p| (p.id(), if p.name().is_empty() { "好友" } else { p.name() }.to_string())).collect())
             .unwrap_or_default();
         if let Some(text) = ui::presence(&present) {
             self.event_notice = Some((text, std::time::Instant::now(), 6));
@@ -1396,7 +1396,7 @@ impl Puppet {
                     .or(smoothed);
                 set.push(PeerFrame {
                     id: p.id(),
-                    name: if p.name().is_empty() { "Friend".to_string() } else { p.name().to_string() },
+                    name: if p.name().is_empty() { "好友".to_string() } else { p.name().to_string() },
                     epoch: p.epoch(),
                     rtt_ms: p.rtt_ms(),
                     snapshot: p.remote(),

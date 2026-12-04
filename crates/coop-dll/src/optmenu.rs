@@ -675,13 +675,13 @@ unsafe fn h_list(row_id: u64, ret: *mut u8) -> *mut u8 {
         let Some(row) = row_by_id(row_id) else {
             // The game's display lambda dereferences item 0: a list must never be empty (Opus review).
             fail(&format!("list for unknown row {row_id}"));
-            build_items(&n.list, ret, &[(0u8, text_id("Off"))]);
+            build_items(&n.list, ret, &[(0u8, text_id("关闭"))]);
             return ret;
         };
         let (role, connected) = env();
         let mut pairs = list_pairs(row, current_value(row), role, connected, &text_id);
         if pairs.is_empty() {
-            pairs.push((0u8, text_id("Off")));
+            pairs.push((0u8, text_id("关闭")));
         }
         build_items(&n.list, ret, &pairs);
         ret

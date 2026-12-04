@@ -2248,7 +2248,7 @@ fn unavailable(reason: &str) {
     static SHOWN: AtomicBool = AtomicBool::new(false);
     log::line(&format!("nsession: native session unavailable: {reason}"));
     if !SHOWN.swap(true, Ordering::Relaxed) {
-        crate::bossrules::notice(format!("Native session unavailable: {reason}"), 10);
+        crate::bossrules::notice(format!("原生联机功能不可用：{reason}"), 10);
     }
 }
 
@@ -6347,7 +6347,7 @@ fn peer_unavailable(slot: u8, epoch: u64) -> bool {
     });
     if out && SHOWN[slot as usize % SLOTS].swap(epoch, Ordering::Relaxed) != epoch {
         log::line(&format!("nsession: peer {slot}'s native session is unavailable: our own enemy sync with it"));
-        crate::bossrules::notice("Native session unavailable on a companion's side".into(), 10);
+        crate::bossrules::notice("同伴一侧的原生联机功能不可用。".into(), 10);
     }
     out
 }

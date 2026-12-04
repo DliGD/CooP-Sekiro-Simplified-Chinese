@@ -136,7 +136,7 @@ pub unsafe extern "C" fn DllMain(hmodule: usize, reason: u32, reserved: usize) -
                 // Only the overlay (a DX11 Present hook, no game memory is written) to say why.
                 ui::publish(ui::Status {
                     net: "off".to_owned(),
-                    notice: Some("Wrong Sekiro version: co-op needs Steam Sekiro 1.06 (unmodified sekiro.exe). The mod is off.".to_owned()),
+                    notice: Some("只狼游戏版本不受支持：联机模组需要未修改的 Steam 版只狼 1.06（sekiro.exe）。模组已停用。".to_owned()),
                     ..Default::default()
                 });
                 ui::install(hmodule);
@@ -191,12 +191,12 @@ fn init(hmodule: usize) {
     // Shown in the overlay once in the world; it does not wrap, hence the line breaks.
     match log::previous_end() {
         log::PrevEnd::NoExitLine => bossrules::notice(
-            "Last time the game didn't close normally.\nTo stop: Severed Thread first, then Quit Game.\nFroze or crashed? Send log.txt and log.old.txt."
+            "上次游戏未正常退出。\n结束联机时，请先使用断缘之线，再退出游戏。\n如果游戏卡死或崩溃，请发送 log.txt 和 log.old.txt。"
                 .to_string(),
             30,
         ),
         log::PrevEnd::Crash => bossrules::notice(
-            format!("The game crashed last time.\nPlease send log.txt and log.old.txt\nfrom {}", platform::data_folder_hint()),
+            format!("上次游戏发生崩溃。\n请发送 log.txt 和 log.old.txt，文件位于：\n{}", platform::data_folder_hint()),
             30,
         ),
         // A clean exit, or no log to read: nothing to report.

@@ -88,13 +88,13 @@ pub fn compare(ours: &Info, theirs: &Info) -> Vec<Finding> {
         let (a, b) = (ng_name(&ours["ng"]), ng_name(&theirs["ng"]));
         out.push(Finding {
             log: format!("different NG cycle: {a} here, {b} on the friend's side: enemy HP will differ"),
-            notice: Some(format!("Different NG cycle (you {a}, companion {b}): enemy HP will differ.")),
+            notice: Some(format!("新游戏+周目不同（你：{a}，同伴：{b}）：敌人生命值会有所不同。")),
         });
     }
     if differs("f6911") {
         out.push(Finding {
             log: format!("flag 6911 (Kuro's Charm, NG row +100) differs: {}: enemy HP / damage will differ", pair("f6911")),
-            notice: Some("Kuro's Charm state differs: enemy HP and damage will differ.".into()),
+            notice: Some("九郎的护身符状态不同：敌人生命值和伤害会有所不同。".into()),
         });
     }
     if differs("f9830") {
@@ -106,7 +106,7 @@ pub fn compare(ours: &Info, theirs: &Info) -> Vec<Finding> {
         // comes from SekiroTool's table, not checked in game].
         out.push(Finding {
             log: format!("Demon Bell (flag 9830) differs: {} (shared flag: the host's should apply after the join snapshot)", pair("f9830")),
-            notice: Some("Demon Bell state differs: enemy damage will differ.".into()),
+            notice: Some("破戒之铃状态不同：敌人造成的伤害会有所不同。".into()),
         });
     }
     let readable = |k: &str| ours.get(k).is_some_and(|v| v != "?") && theirs.get(k).is_some_and(|v| v != "?");
@@ -115,10 +115,10 @@ pub fn compare(ours: &Info, theirs: &Info) -> Vec<Finding> {
         // still there when the doctor compares (3 s+ after the join snapshot) is real.
         let names = |i: &Info| world::phase_names(i.get("phase").and_then(|v| u32::from_str_radix(v, 16).ok()).unwrap_or(0));
         let host_is_us = ours.get("role").map(String::as_str) == Some("host");
-        let (host, other, other_name) = if host_is_us { (names(ours), names(theirs), "companion") } else { (names(theirs), names(ours), "you") };
+        let (host, other, other_name) = if host_is_us { (names(ours), names(theirs), "同伴") } else { (names(theirs), names(ours), "你") };
         out.push(Finding {
             log: format!("story phase differs: {} (host {host}, {other_name} {other}); the host's applies", pair("phase")),
-            notice: Some(format!("Story phase differs (host {host}, {other_name} {other}): host's world applies.")),
+            notice: Some(format!("剧情进度不同（房主：{host}，{other_name}：{other}）：将以房主的世界为准。")),
         });
     }
     if differs("endings") && readable("endings") {
@@ -129,32 +129,32 @@ pub fn compare(ours: &Info, theirs: &Info) -> Vec<Finding> {
         // is whatever the player holds.
         out.push(Finding {
             log: format!("Dragonrot differs (Rot Essences held): {}", pair("rot")),
-            notice: Some("Dragonrot differs: NPCs show your own sickness.".into()),
+            notice: Some("龙咳状态不同：NPC 将根据各自玩家的世界显示患病状态。".into()),
         });
     }
     if differs("proto") {
-        out.push(Finding { log: format!("protocol version differs: {}", pair("proto")), notice: Some("Different co-op mod versions: update both.".into()) });
+        out.push(Finding { log: format!("protocol version differs: {}", pair("proto")), notice: Some("双方的联机模组版本不同：请将双方模组更新至相同版本。".into()) });
     } else if let Some(v) = mod_version_differs(ours, theirs) {
         // 1.0.5-1.0.8 share protocol 14 and connect without a word, but fixes (boss scaling
         // 1.0.6, doors 1.0.8) only work on the machine that has them (a player's 1.0.7 log:
         // miniboss 1110504 1874 HP here, 1249 on the host, never died there).
-        out.push(Finding { log: format!("mod version differs: {v}"), notice: Some(format!("Different co-op mod versions ({v}): update both.")) });
+        out.push(Finding { log: format!("mod version differs: {v}"), notice: Some(format!("双方的联机模组版本不同（{v}）：请更新至相同版本。")) });
     }
     let native = |i: &Info| i.get("native_session").cloned();
     if differs("native_session") || (native(ours).as_deref() == Some("1") && differs("native_stage")) {
         out.push(Finding {
             log: format!("native_session / stage differ: {} / {}", pair("native_session"), pair("native_stage")),
-            notice: Some("native_session differs: use the same value on both PCs.".into()),
+            notice: Some("native_session 设置不同：请在双方电脑上使用相同的设置值。".into()),
         });
     }
     if differs("sync_posture") {
         out.push(Finding {
             log: format!("sync_posture differs: {}", pair("sync_posture")),
-            notice: Some("sync_posture differs: use the same value on both PCs.".into()),
+            notice: Some("sync_posture 设置不同：请在双方电脑上使用相同的设置值。".into()),
         });
     }
     if differs("enemy_mode") {
-        out.push(Finding { log: format!("enemy_mode differs: {}", pair("enemy_mode")), notice: Some("enemy_mode differs: use the same value on both PCs.".into()) });
+        out.push(Finding { log: format!("enemy_mode differs: {}", pair("enemy_mode")), notice: Some("enemy_mode 设置不同：请在双方电脑上使用相同的设置值。".into()) });
     }
     for k in ["sync_art", "death_debuffs"] {
         if differs(k) {
@@ -168,12 +168,12 @@ pub fn compare(ours: &Info, theirs: &Info) -> Vec<Finding> {
 }
 
 /// NG cycle out of an [`Info`] (`ng`, clamped 0..7; `?` or missing = unknown).
-/// "you X, companion Y" when the mod versions differ. A build before `ver` was sent
+/// Localized version labels for the player-facing mismatch notice. A build before `ver` was sent
 /// (1.0.8 and older) does not send it: that alone tells the companion is older.
 fn mod_version_differs(ours: &Info, theirs: &Info) -> Option<String> {
     let mine = ours.get("ver")?;
     let other = theirs.get("ver").map_or("1.0.8 or older", |s| s.as_str());
-    (mine != other).then(|| format!("you {mine}, companion {other}"))
+    (mine != other).then(|| format!("你：{mine}，同伴：{other}"))
 }
 
 fn cycle_of(i: &Info) -> Option<u32> {
@@ -453,7 +453,7 @@ pub fn tick(net: &mut Net, peers: &PeerSet, session: u64, in_world_for: Duration
             let (a, b) = (ng_name(&ours["ng"]), ng_name(&theirs["ng"]));
             log::line(&format!("doctor: REFUSED different NG cycle (ours {a}, peer {} {b})", from.slot()));
             bossrules::notice(
-                format!("Different NG cycle (you {a}, companion {b}): co-op refused. Set allow_cross_cycle = 1 on both PCs to allow."),
+                format!("双方的新游戏+周目不同（你：{a}，同伴：{b}），已拒绝联机。若要允许不同周目联机，请双方都将 allow_cross_cycle 设为 1。"),
                 12,
             );
             if !net.is_host() {
@@ -516,7 +516,7 @@ mod tests {
         assert!(compare(&a, &a).is_empty());
         let f = compare(&a, &info(&[("proto", "14"), ("ver", "1.0.7-beta")]));
         assert_eq!(f.len(), 1, "{f:?}");
-        assert_eq!(f[0].notice.as_deref(), Some("Different co-op mod versions (you 1.0.9-beta, companion 1.0.7-beta): update both."));
+        assert_eq!(f[0].notice.as_deref(), Some("双方的联机模组版本不同（你：1.0.9-beta，同伴：1.0.7-beta）：请更新至相同版本。"));
         // An older build sends no `ver`.
         let f = compare(&a, &info(&[("proto", "14")]));
         assert!(f[0].log.contains("companion 1.0.8 or older"), "{f:?}");
@@ -540,7 +540,7 @@ mod tests {
         let b = info(&[("ng", "2"), ("f6911", "1"), ("native_session", "0"), ("native_stage", "3"), ("sync_posture", "0"), ("scale", "0/0/0/0")]);
         let f = compare(&a, &b);
         assert_eq!(f.len(), 4, "{f:?}");
-        assert!(f[0].notice.as_deref().unwrap().contains("you NG, companion NG+2"));
+        assert_eq!(f[0].notice.as_deref(), Some("新游戏+周目不同（你：NG，同伴：NG+2）：敌人生命值会有所不同。"));
         assert!(f[0].log.contains("enemy HP will differ"));
         assert!(f[1].notice.is_some(), "6911");
         assert!(f[2].log.contains("sync_posture") && f[2].notice.is_some());
@@ -574,12 +574,12 @@ mod tests {
         let client = info(&[("role", "client"), ("phase", "9"), ("endings", "1"), ("rot", "9500,9501")]);
         let f = compare(&client, &host);
         assert_eq!(f.len(), 3, "{f:?}");
-        assert_eq!(f[0].notice.as_deref(), Some("Story phase differs (host 8302+8306, you 8301+8306): host's world applies."));
+        assert_eq!(f[0].notice.as_deref(), Some("剧情进度不同（房主：8302+8306，你：8301+8306）：将以房主的世界为准。"));
         assert!(f[1].log.contains("endings") && f[1].notice.is_none(), "endings: log only");
-        assert_eq!(f[2].notice.as_deref(), Some("Dragonrot differs: NPCs show your own sickness."));
+        assert_eq!(f[2].notice.as_deref(), Some("龙咳状态不同：NPC 将根据各自玩家的世界显示患病状态。"));
         // The host sees the same difference from its side.
         let g = compare(&host, &client);
-        assert!(g[0].notice.as_deref().unwrap().contains("host 8302+8306, companion 8301+8306"));
+        assert_eq!(g[0].notice.as_deref(), Some("剧情进度不同（房主：8302+8306，同伴：8301+8306）：将以房主的世界为准。"));
         // Same phase, unreadable ("?") or missing (older build) values: no warning.
         assert!(compare(&host, &host).is_empty());
         let unknown = info(&[("role", "client"), ("phase", "?"), ("endings", "?"), ("rot", "?")]);
