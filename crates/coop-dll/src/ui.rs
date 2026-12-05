@@ -1732,7 +1732,7 @@ fn draw_edge_marker(ui: &Ui, tag: &FriendTag, v: [f32; 2], dist: f32, w: f32, h:
         .filled(true)
         .rounding(4.0)
         .build();
-    dl.add_text([px - tw * 0.5, py - lh * 0.5], [1.0, 1.0, 1.0, 1.0], &text);
+    // dl.add_text([px - tw * 0.5, py - lh * 0.5], [1.0, 1.0, 1.0, 1.0], &text);
     // Triangle just outside the plate, pointing towards the friend.
     let tip = [px + dir[0] * (margin - 12.0), py + dir[1] * (margin - 12.0)];
     let base = [px + dir[0] * (margin - 30.0), py + dir[1] * (margin - 30.0)];
