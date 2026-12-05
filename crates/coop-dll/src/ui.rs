@@ -1728,16 +1728,16 @@ fn draw_edge_marker(ui: &Ui, tag: &FriendTag, v: [f32; 2], dist: f32, w: f32, h:
     let half = [tw * 0.5 + pad, lh * 0.5 + pad];
     let [px, py] = edge_stack([px, py], half, kx < ky, placed);
     placed.push([px - half[0], py - half[1], px + half[0], py + half[1]]);
-    dl.add_rect([px - tw * 0.5 - pad, py - lh * 0.5 - pad], [px + tw * 0.5 + pad, py + lh * 0.5 + pad], [0.0, 0.0, 0.0, 0.6])
+    dl.add_rect([px - tw * 0.5 - pad, py - lh * 0.5 - pad], [px + tw * 0.5 + pad, py + lh * 0.5 + pad], [0.0, 0.0, 0.0, 0.0])
         .filled(true)
         .rounding(4.0)
         .build();
-    dl.add_text([px - tw * 0.5, py - lh * 0.5], [1.0, 0.92, 0.45, 1.0], &text);
+    dl.add_text([px - tw * 0.5, py - lh * 0.5], [1.0, 1.0, 1.0, 1.0], &text);
     // Triangle just outside the plate, pointing towards the friend.
     let tip = [px + dir[0] * (margin - 12.0), py + dir[1] * (margin - 12.0)];
     let base = [px + dir[0] * (margin - 30.0), py + dir[1] * (margin - 30.0)];
     let side = [-dir[1] * 9.0, dir[0] * 9.0];
-    dl.add_triangle(tip, [base[0] + side[0], base[1] + side[1]], [base[0] - side[0], base[1] - side[1]], [1.0, 0.92, 0.45, 0.9])
+    dl.add_triangle(tip, [base[0] + side[0], base[1] + side[1]], [base[0] - side[0], base[1] - side[1]], [1.0, 1.0, 1.0, 0.9])
         .filled(true)
         .build();
     Some([px - tw * 0.5 - pad, py - lh * 0.5 - pad, px + tw * 0.5 + pad, py + lh * 0.5 + pad])
