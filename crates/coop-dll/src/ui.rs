@@ -1540,8 +1540,8 @@ impl Overlay {
             &tag.name
         };
         let dl = ui.get_foreground_draw_list();
-        let bg_col = [0.0, 0.0, 0.0, 0.6 * alpha];
-        let name_col = [1.0, 0.92, 0.45, alpha];
+        let bg_col = [0.0, 0.0, 0.0, 0.0];
+        let name_col = [1.0, 1.0, 1.0, alpha];
         let ping_col = [0.8, 0.8, 0.8, 0.8 * alpha];
         let ping = match tag.ping_ms {
             Some(ms) => format!("延迟 {ms} 毫秒"),
